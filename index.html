@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>City Guardian — Jabalpur Street Map &amp; 2-Layer Auth</title>
+  <style>
+    :root {
+      --navy-950: #06101f; --navy-900: #0a192f; --navy-800: #112240;
+      --blue-700: #1e40af; --blue-600: #1d4ed8; --blue-500: #2563eb;
+      --blue-100: #dbeafe; --blue-50: #eff6ff; --cyan-500: #0ea5e9;
+      --bg-page: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+      --text-main: #0f172a; --text-muted: #475569; --text-light: #94a3b8;
+      --success: #059669; --success-bg: #d1fae5;
+      --warning: #d97706; --warning-bg: #fef3c7;
+      --danger: #dc2626; --danger-bg: #fee2e2;
+      --radius-md: 12px; --radius-lg: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg-page); color: var(--text-main); line-height: 1.6; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 20px; }
+    .navbar { background: var(--navy-900); color: #fff; position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 12px rgba(6,16,31,.25); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: #fff; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--blue-600), var(--cyan-500)); display: inline-flex; align-items: center; justify-content: center; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .nav-tab { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 0.86rem; cursor: pointer; transition: .2s; }
+    .nav-tab:hover, .nav-tab.active { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+    .user-pill { background: rgba(14,165,233,0.2); border: 1px solid rgba(14,165,233,0.45); color: #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .preview-note { background: #e0f2fe; color: #0369a1; text-align: center; padding: 8px 16px; font-size: 0.84rem; font-weight: 600; border-bottom: 1px solid #bae6fd; }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+    .hero { background: linear-gradient(135deg, var(--navy-950) 0%, var(--navy-900) 55%, var(--blue-700) 100%); color: #fff; padding: 38px 0; }
+    .hero-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: center; }
+    .hero-badge { display: inline-block; background: rgba(14,165,233,.18); border: 1px solid rgba(14,165,233,.4); color: #7dd3fc; padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-bottom: 12px; }
+    .hero h1 { font-size: 2.3rem; font-weight: 800; line-height: 1.15; margin-bottom: 10px; }
+    .hero-tagline { color: #bae6fd; font-weight: 600; font-size: 1.08rem; margin-bottom: 10px; }
+    .hero p { color: #cbd5e1; margin-bottom: 20px; font-size: 0.95rem; }
+    .hero-card { background: rgba(17,34,64,.88); border: 1px solid rgba(255,255,255,.14); border-radius: var(--radius-lg); padding: 20px; }
+    .hero-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .hero-stat { background: rgba(255,255,255,.07); border-radius: 10px; padding: 12px 8px; text-align: center; }
+    .hero-stat strong { display: block; font-size: 1.45rem; color: #38bdf8; }
+    .hero-stat span { font-size: 0.76rem; color: #cbd5e1; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 0.86rem; border: none; cursor: pointer; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
+    .btn-primary { background: var(--blue-600); color: #fff; }
+    .btn-accent { background: var(--cyan-500); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text-main); }
+    .section { padding: 28px 0; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; box-shadow: 0 1px 3px rgba(10,25,47,.06); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--blue-600); border-radius: var(--radius-md); padding: 14px 16px; }
+    .kpi-card.amber { border-left-color: var(--warning); }
+    .kpi-card.cyan { border-left-color: var(--cyan-500); }
+    .kpi-card.green { border-left-color: var(--success); }
+    .kpi-label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.7rem; font-weight: 800; color: var(--navy-900); }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .status-submitted { background: #e0f2fe; color: #0369a1; }
+    .status-under-review { background: #fef3c7; color: #92400e; }
+    .status-in-progress { background: #dbeafe; color: #1e40af; }
+    .status-resolved { background: #d1fae5; color: #065f46; }
+    .priority-low { background: #f1f5f9; color: #475569; }
+    .priority-medium { background: #fef3c7; color: #92400e; }
+    .priority-high { background: #ffedd5; color: #c2410c; }
+    .priority-critical { background: #fee2e2; color: #b91c1c; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: #f1f5f9; font-size: 0.76rem; text-transform: uppercase; color: var(--navy-900); }
+    .form-group { margin-bottom: 12px; }
+    .form-label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 4px; }
+    .form-control { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; font-family: inherit; }
+    .alert-info { background: var(--blue-50); border: 1px solid var(--blue-100); color: var(--blue-700); padding: 12px; border-radius: 10px; font-size: 0.84rem; }
+    .alert-success { background: var(--success-bg); border: 1px solid #a7f3d0; color: #065f46; padding: 12px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 16px; }
+    .alert-danger { background: var(--danger-bg); border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; margin-bottom: 12px; }
+    .upload-zone { border: 2px dashed #93c5fd; background: var(--blue-50); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; }
+    .preview-img { max-width: 100%; max-height: 200px; border-radius: 10px; margin-top: 10px; object-fit: contain; border: 1px solid var(--border); }
+    .thumb-img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .jbp-map-box { width: 100%; height: 500px; background: #eef2f6; border-radius: 12px; border: 1px solid var(--border); position: relative; overflow: hidden; cursor: crosshair; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(6,16,31,.65); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; border-radius: 16px; max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; }
+    @media (max-width: 820px) { .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; } .jbp-map-box { height: 360px; } }
+  </style>
+</head>
+<body>
+  <div class="preview-note">
+    <strong>City Guardian — Jabalpur</strong> | Citizen Login (Name + Contact No.) &amp; 2-Layer Admin Login (Layer 1: Official ID + Password → Layer 2: Security PIN)
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="brand-icon">🛡️</span>
+        <span>City Guardian</span>
+      </div>
+      <div class="nav-tabs">
+        <button type="button" class="nav-tab active" data-tab="landing">Jabalpur Map</button>
+        <button type="button" class="nav-tab" data-tab="login" id="loginNavBtn">Sign In</button>
+        <button type="button" class="nav-tab" data-tab="citizen">Citizen Dashboard</button>
+        <button type="button" class="nav-tab" data-tab="report">+ Create Report</button>
+        <button type="button" class="nav-tab" data-tab="admin">Admin Console</button>
+        <span id="sessionBadge" class="user-pill" style="display:none;"></span>
+        <button type="button" id="logoutBtn" class="nav-tab" style="display:none; border-color:#ef4444; color:#fca5a5;">Sign Out</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 1. LANDING -->
+  <section id="tab-landing" class="view-panel active">
+    <div class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-badge">📍 Jabalpur Smart Civic Portal (23.1815° N, 79.9864° E)</span>
+          <h1>City Guardian — Jabalpur</h1>
+          <div class="hero-tagline">"See a Problem. Report It. Improve Your City."</div>
+          <p>Citizens sign in with their Name &amp; Contact Number to report potholes, garbage, water leaks, and streetlight issues. Administrators verify through 2-layer Official ID authentication.</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-accent" data-goto="login">🔐 Citizen / Admin Sign In</button>
+            <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,.1); color:#fff; border-color:rgba(255,255,255,.3);" data-goto="report">📷 Report an Issue</button>
+          </div>
+        </div>
+        <div class="hero-card">
+          <h3>Jabalpur Civic Overview</h3>
+          <div class="hero-stat-grid">
+            <div class="hero-stat"><strong id="heroTotal">5</strong><span>Total Reports</span></div>
+            <div class="hero-stat"><strong id="heroActive">4</strong><span>Active Queue</span></div>
+            <div class="hero-stat"><strong id="heroResolved">1</strong><span>Resolved</span></div>
+          </div>
+          <div style="margin-top:14px; font-size:0.82rem; color:#cbd5e1; border-top:1px solid rgba(255,255,255,.12); padding-top:10px;">
+            🗺️ Jabalpur Street View • 🔐 2-Layer Admin Security • 🌐 English &amp; Hindi
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container section">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <h3>🗺️ Jabalpur Street-Level Issue Map</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="toggleOsmBtn">🌐 Switch Live OSM / Street Grid</button>
+        </div>
+        <div id="publicMapContainer" class="jbp-map-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. LOGIN (CITIZEN + 2-LAYER ADMIN) -->
+  <section id="tab-login" class="view-panel">
+    <div class="container section" style="max-width:960px;">
+      <div class="grid-2">
+        <!-- Citizen Login -->
+        <div class="card">
+          <h3 style="margin-bottom:4px;">👤 Citizen Sign In</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Sign in using your Full Name and 10-digit Contact Number.</p>
+          <div id="citLoginErr" class="alert-danger" style="display:none;"></div>
+          <form id="citizenLoginForm">
+            <div class="form-group">
+              <label class="form-label">Full Name *</label>
+              <input id="citLoginName" class="form-control" type="text" required placeholder="e.g., Aarav Sharma" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contact Number *</label>
+              <input id="citLoginPhone" class="form-control" type="tel" required placeholder="e.g., 9876543210" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In as Citizen</button>
+          </form>
+          <div class="alert-info" style="margin-top:14px;">
+            <strong>Quick Demo:</strong> Name: <code>Aarav Sharma</code> | Contact: <code>9876543210</code>
+          </div>
+        </div>
+
+        <!-- 2-Layer Admin Login -->
+        <div class="card" style="border-top:4px solid var(--navy-900);">
+          <h3 style="margin-bottom:4px;">🛡️ Admin Sign In (2-Layer Security)</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">Requires Layer 1 (Official ID + Password) and Layer 2 (Department Security PIN).</p>
+          <div id="admLoginErr" class="alert-danger" style="display:none;"></div>
+
+          <!-- Layer 1 -->
+          <form id="adminLayer1Form">
+            <div style="font-size:0.78rem; font-weight:700; color:var(--blue-600); margin-bottom:8px;">LAYER 1 OF 2 — OFFICIAL CREDENTIALS</div>
+            <div class="form-group">
+              <label class="form-label">Official Admin ID *</label>
+              <input id="admOfficialId" class="form-control" type="text" required placeholder="e.g., JBP-ADM-001" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password *</label>
+              <input id="admPassword" class="form-control" type="password" required placeholder="••••••••" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Verify Layer 1 →</button>
+          </form>
+
+          <!-- Layer 2 -->
+          <form id="adminLayer2Form" style="display:none;">
+            <div style="font-size:0.78rem; font-weight:700; color:var(--success); margin-bottom:8px;">✓ LAYER 1 PASSED — LAYER 2 SECURITY PIN</div>
+            <div class="form-group">
+              <label class="form-label">Department Security PIN *</label>
+              <input id="admPin" class="form-control" type="password" required placeholder="Enter 6-digit PIN (774422)" />
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="submit" class="btn btn-success" style="flex:1;">Unlock Admin Console</button>
+              <button type="button" id="admBackBtn" class="btn btn-outline">Back</button>
+            </div>
+          </form>
+
+          <div class="alert-info" style="margin-top:14px;">
+            <strong>Demo Admin:</strong> Official ID: <code>JBP-ADM-001</code> | Password: <code>Admin@123</code> | Layer 2 PIN: <code>774422</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CITIZEN DASHBOARD -->
+  <section id="tab-citizen" class="view-panel">
+    <div class="container section">
+      <div id="citizenAuthGate" class="card" style="text-align:center; padding:36px;">
+        <h3 style="margin-bottom:8px;">Citizen Sign In Required</h3>
+        <p style="color:var(--text-muted); margin-bottom:16px;">Please sign in with your Name and Contact Number to view your dashboard.</p>
+        <button type="button" class="btn btn-primary" data-goto="login">Go to Sign In</button>
+      </div>
+      <div id="citizenContent" style="display:none;">
+        <div id="submitSuccessBanner" class="alert-success" style="display:none;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 id="citizenWelcome" style="font-size:1.5rem;">Welcome</h2>
+            <p id="citizenSub" style="color:var(--text-muted); font-size:0.88rem;"></p>
+          </div>
+          <button type="button" class="btn btn-primary" data-goto="report">+ Create New Report</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total Submitted</div><div class="kpi-value" id="citTotal">5</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Active / Pending</div><div class="kpi-value" id="citActive">4</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Resolved</div><div class="kpi-value" id="citResolved">1</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:12px;">📋 My Complaint History</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Issue</th><th>Category</th><th>Priority</th><th>Status</th><th>After-Completion Photo</th><th>Admin Remark</th></tr></thead>
+              <tbody id="citizenTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CREATE REPORT -->
+  <section id="tab-report" class="view-panel">
+    <div class="container section">
+      <div id="reportAuthGate" class="card" style="text-align:center; padding:36px;">
+        <h3 style="margin-bottom:8px;">🔐 Sign In Compulsory Before Creating a Report</h3>
+        <p style="color:var(--text-muted); margin-bottom:16px;">Please sign in with your Name &amp; Contact Number (or Admin 2-Layer login) before submitting a civic report.</p>
+        <button type="button" class="btn btn-primary" data-goto="login">Go to Sign In</button>
+      </div>
+      <div id="reportContent" style="display:none;">
+      <h2 style="font-size:1.5rem; margin-bottom:6px;">Create a Civic Issue Report (Jabalpur)</h2>
+      <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:18px;">Click any Jabalpur street/chowk on the map below to pin the exact location.</p>
+
+      <form id="previewReportForm">
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:10px;">1. Click Anywhere on Jabalpur Street Map to Pin Location</h3>
+          <div id="interactivePinMap" class="jbp-map-box"></div>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="form-group" style="margin-bottom:0;"><label class="form-label">Latitude</label><input id="pickLat" class="form-control" value="23.168600" readonly /></div>
+            <div class="form-group" style="margin-bottom:0;"><label class="form-label">Longitude</label><input id="pickLng" class="form-control" value="79.933800" readonly /></div>
+            <div class="form-group" style="margin-bottom:0;"><label class="form-label">Jabalpur Street / Chowk</label><input id="repAddress" class="form-control" type="text" value="Civic Centre, Marhatal, Jabalpur" /></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom:12px;">2. Photo &amp; Draft Assistant</h3>
+            <div class="upload-zone" onclick="document.getElementById('photoUpload').click()">
+              <div style="font-size:1.8rem;">📷</div>
+              <div style="font-weight:600; font-size:0.9rem;">Click to upload a photo (optional in preview)</div>
+              <input type="file" id="photoUpload" accept="image/*" style="display:none;" />
+            </div>
+            <img id="photoPreview" class="preview-img" style="display:none;" alt="Preview" />
+            <div class="form-group" style="margin-top:12px;">
+              <label class="form-label">Language</label>
+              <select id="previewLang" class="form-control">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+              </select>
+            </div>
+            <button type="button" id="aiFillBtn" class="btn btn-accent" style="width:100%;">✨ Auto-Draft Complaint</button>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom:12px;">3. Complaint Details</h3>
+            <div class="form-group">
+              <label class="form-label">Complaint Title *</label>
+              <input id="repTitle" class="form-control" type="text" required placeholder="e.g., Broken streetlight near Russell Chowk" />
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Category *</label>
+                <select id="repCategory" class="form-control">
+                  <option>Potholes</option><option>Garbage</option><option>Road damage</option>
+                  <option>Water leakage</option><option>Broken streetlights</option><option>Drainage problems</option><option>Other civic issues</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Priority</label>
+                <select id="repPriority" class="form-control">
+                  <option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description *</label>
+              <textarea id="repDesc" class="form-control" rows="3" required placeholder="Describe the civic issue clearly or click Auto-Draft..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Submit Civic Complaint</button>
+          </div>
+        </div>
+      </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. ADMIN CONSOLE -->
+  <section id="tab-admin" class="view-panel">
+    <div class="container section">
+      <div id="adminAuthGate" class="card" style="text-align:center; padding:36px;">
+        <h3 style="margin-bottom:8px;">🔒 2-Layer Admin Verification Required</h3>
+        <p style="color:var(--text-muted); margin-bottom:16px;">Only verified administrators (Official ID + Layer 2 Security PIN) can access the Admin Console.</p>
+        <button type="button" class="btn btn-primary" data-goto="login">Sign In as Admin</button>
+      </div>
+      <div id="adminContent" style="display:none;">
+        <div id="adminSuccessBanner" class="alert-success" style="display:none;"></div>
+        <h2 style="font-size:1.5rem; margin-bottom:16px;">Administrator Operations Console (Jabalpur)</h2>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-value" id="admTotal">5</div></div>
+          <div class="kpi-card cyan"><div class="kpi-label">Submitted</div><div class="kpi-value" id="admSubmitted">2</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Verified / Review</div><div class="kpi-value" id="admReview">1</div></div>
+          <div class="kpi-card"><div class="kpi-label">In Progress</div><div class="kpi-value" id="admProgress">1</div></div>
+          <div class="kpi-card green"><div class="kpi-label">Completed</div><div class="kpi-value" id="admResolved">1</div></div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:12px;">Complaint Management Queue (Verify, In Progress, or Complete + Upload Proof Photo)</h3>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Issue</th><th>Category</th><th>Status</th><th>After Photo</th><th>Admin Actions</th></tr></thead>
+              <tbody id="adminTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:10px;">🗺️ Admin Jabalpur Street Map</h3>
+          <div id="adminMapContainer" class="jbp-map-box"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Complete / Update Modal -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="modalHeader">Manage Complaint</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeAdminModal()">✕</button>
+      </div>
+      <form id="adminUpdateForm">
+        <input type="hidden" id="modalCode" />
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="modalStatus" class="form-control">
+            <option value="Under Review">Verified (Under Review)</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Completed (Resolved)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Upload Pic After Completion (Proof of Work)</label>
+          <input type="file" id="completionPicInput" accept="image/*" class="form-control" />
+          <img id="completionPicPreview" class="preview-img" style="display:none;" alt="Completion preview" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Admin Remark</label>
+          <textarea id="modalRemark" class="form-control" rows="2" placeholder="e.g., Team verified site and completed repair..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-success" style="width:100%;">Save Update &amp; Notify Citizen</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    var authState = { role: null, name: "", info: "" }; // role: null | 'citizen' | 'admin'
+    var adminLayer1Passed = false;
+    var useLiveOsm = false;
+
+    var complaints = [
+      { code: "CG-2026-0001", title: "Deep pothole at Russell Chowk", category: "Potholes", priority: "High", status: "In Progress", address: "Russell Chowk, Napier Town, Jabalpur", x: 500, y: 265, remark: "Patchwork crew assigned.", afterPic: null },
+      { code: "CG-2026-0002", title: "Overflowing garbage bin near Civic Centre", category: "Garbage", priority: "Medium", status: "Under Review", address: "Civic Centre, Marhatal, Jabalpur", x: 465, y: 225, remark: "Verified by Zone 4 inspector.", afterPic: null },
+      { code: "CG-2026-0003", title: "Streetlights off near Madan Mahal Station", category: "Broken streetlights", priority: "High", status: "Submitted", address: "Madan Mahal, Wright Town, Jabalpur", x: 350, y: 295, remark: "", afterPic: null },
+      { code: "CG-2026-0004", title: "Water pipeline leakage at Vijay Nagar", category: "Water leakage", priority: "High", status: "Resolved", address: "Vijay Nagar, Jabalpur", x: 265, y: 175, remark: "Valve replaced and tested.", afterPic: null },
+      { code: "CG-2026-0005", title: "Blocked drain near Sadar Bazaar", category: "Drainage problems", priority: "Medium", status: "Submitted", address: "Sadar Main Road, Jabalpur", x: 610, y: 315, remark: "", afterPic: null }
+    ];
+
+    var lastPin = { x: 465, y: 225 };
+    var pendingCompletionDataUrl = null;
+
+    function updateAuthUI() {
+      var pill = document.getElementById("sessionBadge");
+      var logoutBtn = document.getElementById("logoutBtn");
+      var loginNavBtn = document.getElementById("loginNavBtn");
+
+      if (authState.role === "citizen") {
+        pill.textContent = "👤 " + authState.name + " (" + authState.info + ")";
+        pill.style.display = "inline-block";
+        logoutBtn.style.display = "inline-block";
+        loginNavBtn.style.display = "none";
+        document.getElementById("citizenAuthGate").style.display = "none";
+        document.getElementById("citizenContent").style.display = "block";
+        document.getElementById("reportAuthGate").style.display = "none";
+        document.getElementById("reportContent").style.display = "block";
+        document.getElementById("citizenWelcome").textContent = "Welcome, " + authState.name;
+        document.getElementById("citizenSub").textContent = "Contact: " + authState.info + " • Jabalpur";
+        document.getElementById("adminAuthGate").style.display = "block";
+        document.getElementById("adminContent").style.display = "none";
+      } else if (authState.role === "admin") {
+        pill.textContent = "🛡️ Admin: " + authState.info + " (2-Layer Verified)";
+        pill.style.display = "inline-block";
+        logoutBtn.style.display = "inline-block";
+        loginNavBtn.style.display = "none";
+        document.getElementById("adminAuthGate").style.display = "none";
+        document.getElementById("adminContent").style.display = "block";
+        document.getElementById("reportAuthGate").style.display = "none";
+        document.getElementById("reportContent").style.display = "block";
+        document.getElementById("citizenAuthGate").style.display = "none";
+        document.getElementById("citizenContent").style.display = "block";
+      } else {
+        pill.style.display = "none";
+        logoutBtn.style.display = "none";
+        loginNavBtn.style.display = "inline-block";
+        document.getElementById("citizenAuthGate").style.display = "block";
+        document.getElementById("citizenContent").style.display = "none";
+        document.getElementById("adminAuthGate").style.display = "block";
+        document.getElementById("adminContent").style.display = "none";
+        document.getElementById("reportAuthGate").style.display = "block";
+        document.getElementById("reportContent").style.display = "none";
+      }
+    }
+
+    // Citizen Login (Name + Contact No.)
+    document.getElementById("citizenLoginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("citLoginName").value.trim();
+      var phone = document.getElementById("citLoginPhone").value.replace(/\D/g, "");
+      var err = document.getElementById("citLoginErr");
+      if (name.length < 2 || phone.length < 10) {
+        err.textContent = "Please enter your full name and a valid 10-digit contact number.";
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      authState = { role: "citizen", name: name, info: phone.slice(-10) };
+      updateAuthUI();
+      switchTab("citizen");
+    });
+
+    // Admin Layer 1 (Official ID + Password)
+    document.getElementById("adminLayer1Form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var oid = document.getElementById("admOfficialId").value.trim().toUpperCase();
+      var pw = document.getElementById("admPassword").value;
+      var err = document.getElementById("admLoginErr");
+      if (oid !== "JBP-ADM-001" || pw !== "Admin@123") {
+        err.textContent = "Invalid Official Admin ID or Password. (Demo: JBP-ADM-001 / Admin@123)";
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      adminLayer1Passed = true;
+      document.getElementById("adminLayer1Form").style.display = "none";
+      document.getElementById("adminLayer2Form").style.display = "block";
+    });
+
+    document.getElementById("admBackBtn").addEventListener("click", function () {
+      adminLayer1Passed = false;
+      document.getElementById("adminLayer2Form").style.display = "none";
+      document.getElementById("adminLayer1Form").style.display = "block";
+    });
+
+    // Admin Layer 2 (Security PIN)
+    document.getElementById("adminLayer2Form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var pin = document.getElementById("admPin").value.trim();
+      var err = document.getElementById("admLoginErr");
+      if (!adminLayer1Passed || pin !== "774422") {
+        err.textContent = "Invalid Layer 2 Security PIN. (Demo PIN: 774422)";
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      authState = { role: "admin", name: "City Admin Officer", info: "JBP-ADM-001" };
+      updateAuthUI();
+      switchTab("admin");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", function () {
+      authState = { role: null, name: "", info: "" };
+      adminLayer1Passed = false;
+      document.getElementById("adminLayer2Form").style.display = "none";
+      document.getElementById("adminLayer1Form").style.display = "block";
+      updateAuthUI();
+      switchTab("login");
+    });
+
+    function buildJabalpurStreetSvg(showPickerPin) {
+      var landmarks = [
+        { name: "Adhartal", x: 660, y: 95 },
+        { name: "Vijay Nagar", x: 265, y: 175 },
+        { name: "Jabalpur Jn", x: 585, y: 215 },
+        { name: "Civic Centre", x: 465, y: 225 },
+        { name: "Russell Chowk", x: 500, y: 265 },
+        { name: "Wright Town", x: 395, y: 255 },
+        { name: "Madan Mahal", x: 350, y: 295 },
+        { name: "Gorakhpur", x: 440, y: 360 },
+        { name: "Sadar Bazaar", x: 610, y: 315 },
+        { name: "Gwarighat (Narmada)", x: 440, y: 455 }
+      ];
+      var labelsHtml = landmarks.map(function (l) {
+        return "<g transform='translate(" + l.x + "," + l.y + ")'>" +
+          "<rect x='8' y='-10' width='" + (l.name.length * 6.5 + 8) + "' height='16' rx='3' fill='rgba(255,255,255,0.88)'/>" +
+          "<text x='12' y='2' font-size='11' font-weight='700' fill='#1e293b'>" + l.name + "</text></g>";
+      }).join("");
+      var pinsHtml = complaints.map(function (c) {
+        var color = c.status === "Resolved" ? "#059669" : (c.status === "In Progress" ? "#1d4ed8" : (c.status === "Under Review" ? "#d97706" : "#dc2626"));
+        return "<g transform='translate(" + c.x + "," + c.y + ")'><circle r='9' fill='" + color + "' stroke='#ffffff' stroke-width='2.5'/><title>" + c.code + ": " + c.title + "</title></g>";
+      }).join("");
+      var pickerDot = showPickerPin ? "<circle id='pinDot' cx='" + lastPin.x + "' cy='" + lastPin.y + "' r='12' fill='#dc2626' stroke='#ffffff' stroke-width='3'/>" : "";
+
+      return "<svg width='100%' height='100%' viewBox='0 0 900 500' preserveAspectRatio='xMidYMid slice'>" +
+        "<rect width='900' height='500' fill='#eef2e6'/>" +
+        "<ellipse cx='320' cy='335' rx='55' ry='28' fill='#cdeac0'/>" +
+        "<path d='M0,435 Q160,465 320,450 T640,470 T900,445 L900,500 L0,500 Z' fill='#93c5fd' opacity='0.85'/>" +
+        "<text x='560' y='482' font-size='12' font-weight='700' fill='#1e3a8a'>NARMADA RIVER</text>" +
+        "<path d='M50,120 L265,175 L465,225 L585,215 L780,170' stroke='#fbbf24' stroke-width='8' fill='none'/>" +
+        "<path d='M265,60 L265,175 L350,295 L440,360 L440,455' stroke='#fbbf24' stroke-width='7' fill='none'/>" +
+        "<path d='M465,110 L465,225 L500,265 L610,315 L740,380' stroke='#fbbf24' stroke-width='7' fill='none'/>" +
+        "<path d='M140,260 L350,295 L500,265 L680,245' stroke='#ffffff' stroke-width='6' fill='none'/>" +
+        "<path d='M395,140 L395,380 M540,140 L540,390 M220,220 L650,220 M240,340 L630,340' stroke='#ffffff' stroke-width='4' fill='none'/>" +
+        labelsHtml + pinsHtml + pickerDot +
+        "<rect x='14' y='14' width='225' height='26' rx='6' fill='rgba(10,25,47,0.85)'/>" +
+        "<text x='24' y='31' font-size='12' fill='#ffffff' font-weight='700'>JABALPUR STREET MAP (MP)</text></svg>";
+    }
+
+    function renderPublicMap() {
+      var container = document.getElementById("publicMapContainer");
+      if (useLiveOsm) {
+        container.innerHTML = "<iframe title='Jabalpur Street View Map' width='100%' height='100%' style='border:0;' src='https://www.openstreetmap.org/export/embed.html?bbox=79.8850%2C23.1300%2C80.0250%2C23.2250&amp;layer=mapnik&amp;marker=23.1815%2C79.9864'></iframe>";
+      } else {
+        container.innerHTML = buildJabalpurStreetSvg(false);
+      }
+    }
+
+    document.getElementById("toggleOsmBtn").addEventListener("click", function () {
+      useLiveOsm = !useLiveOsm;
+      renderPublicMap();
+    });
+
+    function renderAll() {
+      var total = complaints.length;
+      var resolved = complaints.filter(function (c) { return c.status === "Resolved"; }).length;
+      var submitted = complaints.filter(function (c) { return c.status === "Submitted"; }).length;
+      var review = complaints.filter(function (c) { return c.status === "Under Review"; }).length;
+      var prog = complaints.filter(function (c) { return c.status === "In Progress"; }).length;
+      var active = total - resolved;
+
+      document.getElementById("heroTotal").textContent = total;
+      document.getElementById("heroActive").textContent = active;
+      document.getElementById("heroResolved").textContent = resolved;
+      document.getElementById("citTotal").textContent = total;
+      document.getElementById("citActive").textContent = active;
+      document.getElementById("citResolved").textContent = resolved;
+      document.getElementById("admTotal").textContent = total;
+      document.getElementById("admSubmitted").textContent = submitted;
+      document.getElementById("admReview").textContent = review;
+      document.getElementById("admProgress").textContent = prog;
+      document.getElementById("admResolved").textContent = resolved;
+
+      document.getElementById("citizenTableBody").innerHTML = complaints.map(function (c) {
+        var stCls = "status-" + c.status.toLowerCase().replace(" ", "-");
+        var prCls = "priority-" + c.priority.toLowerCase();
+        var picCell = c.afterPic ? "<img src='" + c.afterPic + "' class='thumb-img' alt='After fix'/>" : "<span style='color:#94a3b8;font-size:0.78rem;'>Pending</span>";
+        return "<tr><td><strong>" + c.code + "</strong></td><td>" + c.title + "</td><td>" + c.category +
+          "</td><td><span class='badge " + prCls + "'>" + c.priority + "</span></td><td><span class='badge " +
+          stCls + "'>" + c.status + "</span></td><td>" + picCell + "</td><td style='font-size:0.8rem;'>" + (c.remark || "-") + "</td></tr>";
+      }).join("");
+
+      document.getElementById("adminTableBody").innerHTML = complaints.map(function (c) {
+        var stCls = "status-" + c.status.toLowerCase().replace(" ", "-");
+        var picCell = c.afterPic ? "<img src='" + c.afterPic + "' class='thumb-img' alt='After fix'/>" : "<span style='color:#94a3b8;font-size:0.78rem;'>None yet</span>";
+        return "<tr><td><strong>" + c.code + "</strong></td><td>" + c.title + "<div style='font-size:0.76rem;color:#64748b;'>" + c.address + "</div></td><td>" + c.category +
+          "</td><td><span class='badge " + stCls + "'>" + c.status + "</span></td><td>" + picCell + "</td>" +
+          "<td style='display:flex; gap:5px; flex-wrap:wrap;'>" +
+          "<button type='button' class='btn btn-warning btn-sm' onclick=\"quickUpdate('" + c.code + "','Under Review','Verified by Jabalpur admin')\">Verify</button>" +
+          "<button type='button' class='btn btn-primary btn-sm' onclick=\"quickUpdate('" + c.code + "','In Progress','Work in progress')\">In Progress</button>" +
+          "<button type='button' class='btn btn-success btn-sm' onclick=\"openAdminModal('" + c.code + "')\">Complete + Pic</button>" +
+          "</td></tr>";
+      }).join("");
+
+      renderPublicMap();
+      document.getElementById("adminMapContainer").innerHTML = buildJabalpurStreetSvg(false);
+      document.getElementById("interactivePinMap").innerHTML = buildJabalpurStreetSvg(true);
+    }
+
+    window.quickUpdate = function (code, newStatus, note) {
+      var item = complaints.find(function (c) { return c.code === code; });
+      if (!item) return;
+      item.status = newStatus;
+      item.remark = note;
+      renderAll();
+      var b = document.getElementById("adminSuccessBanner");
+      b.textContent = code + " updated to " + newStatus + ".";
+      b.style.display = "block";
+    };
+
+    window.openAdminModal = function (code) {
+      var item = complaints.find(function (c) { return c.code === code; });
+      if (!item) return;
+      document.getElementById("modalCode").value = code;
+      document.getElementById("modalHeader").textContent = "Complete / Manage " + code;
+      document.getElementById("modalStatus").value = "Resolved";
+      document.getElementById("modalRemark").value = item.remark || "";
+      document.getElementById("completionPicInput").value = "";
+      document.getElementById("completionPicPreview").style.display = "none";
+      pendingCompletionDataUrl = null;
+      document.getElementById("adminModal").classList.add("open");
+    };
+
+    window.closeAdminModal = function () {
+      document.getElementById("adminModal").classList.remove("open");
+    };
+
+    document.getElementById("completionPicInput").addEventListener("change", function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        pendingCompletionDataUrl = ev.target.result;
+        var img = document.getElementById("completionPicPreview");
+        img.src = ev.target.result;
+        img.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("adminUpdateForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var code = document.getElementById("modalCode").value;
+      var item = complaints.find(function (c) { return c.code === code; });
+      if (!item) return;
+      item.status = document.getElementById("modalStatus").value;
+      item.remark = document.getElementById("modalRemark").value.trim() || "Updated by administrator.";
+      if (pendingCompletionDataUrl) item.afterPic = pendingCompletionDataUrl;
+      renderAll();
+      closeAdminModal();
+      var b = document.getElementById("adminSuccessBanner");
+      b.textContent = code + " marked " + item.status + (item.afterPic ? " with after-completion photo!" : ".");
+      b.style.display = "block";
+    });
+
+    function switchTab(name) {
+      document.querySelectorAll(".nav-tab").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === name);
+      });
+      document.querySelectorAll(".view-panel").forEach(function (p) {
+        p.classList.toggle("active", p.id === "tab-" + name);
+      });
+    }
+
+    document.querySelectorAll(".nav-tab[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+    });
+    document.querySelectorAll("[data-goto]").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-goto")); });
+    });
+
+    document.getElementById("photoUpload").addEventListener("change", function (e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = document.getElementById("photoPreview");
+        img.src = ev.target.result;
+        img.style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("aiFillBtn").addEventListener("click", function () {
+      var lang = document.getElementById("previewLang").value;
+      var cat = document.getElementById("repCategory").value;
+      document.getElementById("repTitle").value = "Reported " + cat + " issue in Jabalpur";
+      document.getElementById("repPriority").value = "High";
+      document.getElementById("repDesc").value = lang === "hi"
+        ? "जबलपुर में इस स्थान पर " + cat + " की समस्या पाई गई है, जिससे स्थानीय नागरिकों को असुविधा हो रही है।"
+        : "Based on the submitted photo, a visible " + cat.toLowerCase() + " issue is affecting public convenience and safety at this Jabalpur location.";
+    });
+
+    document.getElementById("interactivePinMap").addEventListener("click", function (e) {
+      var svg = this.querySelector("svg");
+      if (!svg) return;
+      var rect = svg.getBoundingClientRect();
+      var x = Math.max(20, Math.min(880, ((e.clientX - rect.left) / rect.width) * 900));
+      var y = Math.max(20, Math.min(480, ((e.clientY - rect.top) / rect.height) * 500));
+      lastPin = { x: Math.round(x), y: Math.round(y) };
+      var dot = document.getElementById("pinDot");
+      if (dot) { dot.setAttribute("cx", lastPin.x); dot.setAttribute("cy", lastPin.y); }
+      document.getElementById("pickLat").value = (23.225 - (y / 500) * 0.100).toFixed(6);
+      document.getElementById("pickLng").value = (79.885 + (x / 900) * 0.140).toFixed(6);
+    });
+
+    document.getElementById("previewReportForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var nextNum = complaints.length + 1;
+      var code = "CG-2026-" + String(nextNum).padStart(4, "0");
+      complaints.unshift({
+        code: code,
+        title: document.getElementById("repTitle").value.trim(),
+        category: document.getElementById("repCategory").value,
+        priority: document.getElementById("repPriority").value,
+        status: "Submitted",
+        address: document.getElementById("repAddress").value.trim() || "Jabalpur, MP",
+        x: lastPin.x,
+        y: lastPin.y,
+        remark: "",
+        afterPic: null
+      });
+      if (!authState.role) {
+        switchTab("login");
+        return;
+      }
+      renderAll();
+      var banner = document.getElementById("submitSuccessBanner");
+      banner.textContent = "Complaint " + code + " created! Added to the Jabalpur Street Map, Citizen Dashboard, and Admin Queue.";
+      banner.style.display = "block";
+      this.reset();
+      document.getElementById("photoPreview").style.display = "none";
+      switchTab("citizen");
+    });
+
+    updateAuthUI();
+    renderAll();
+  </script>
+</body>
+</html>
