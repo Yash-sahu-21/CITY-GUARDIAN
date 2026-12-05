@@ -121,7 +121,7 @@ ADMIN_LAYER2_CODE=774422
 ```bash
 python app.py
 ```
-Open **http://127.0.0.1:5000** in your browser.
+Open **https://yash-sahu-21.github.io/CITY-GUARDIAN/** in your browser.
 
 ### 5. Demo Login Credentials
 - **Citizen**: Name `Aarav Sharma` | Contact `9876543210`
